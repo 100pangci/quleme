@@ -165,6 +165,8 @@ class SettingsViewModel @Inject constructor(
         password: String,
         directory: String
     ): Boolean = withContext(Dispatchers.IO) {
+        if (!webDavClient.isValidHttpsUrl(url)) return@withContext false
+
         return@withContext try {
             val encryptedPassword = when {
                 password.isNotBlank() -> encryptionManager.encryptData(password)
@@ -196,6 +198,8 @@ class SettingsViewModel @Inject constructor(
             false
         }
     }
+
+    fun isWebDavUrlValid(url: String): Boolean = webDavClient.isValidHttpsUrl(url)
 
     suspend fun testWebDavConnection(): Boolean = withContext(Dispatchers.IO) {
         return@withContext runWebDavAction { webDavClient.testConnection(it) }

@@ -38,4 +38,14 @@ class AppRootViewModel @Inject constructor(
             }
         }
     }
+
+    fun lockIfEnabled() {
+        if (_entryState.value != AppEntryState.Home) return
+
+        viewModelScope.launch {
+            if (userSettingsRepository.getSettings()?.lockEnabled == true) {
+                _entryState.value = AppEntryState.Locked
+            }
+        }
+    }
 }

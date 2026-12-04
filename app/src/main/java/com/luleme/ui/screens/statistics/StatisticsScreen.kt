@@ -428,8 +428,46 @@ fun MonthView(
                         }
                     }
                 }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = AppText.STAT_HEATMAP_LEGEND_TITLE,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HeatmapLegendItem("0", MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                        HeatmapLegendItem("1", MaterialTheme.colorScheme.primaryContainer)
+                        HeatmapLegendItem("2", MaterialTheme.colorScheme.tertiary)
+                        HeatmapLegendItem("3+", MaterialTheme.colorScheme.error, isHeart = true)
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun HeatmapLegendItem(label: String, color: Color, isHeart: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .clip(if (isHeart) HeartShape else CircleShape)
+                .background(color)
+        )
+        Spacer(modifier = Modifier.width(3.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -540,7 +578,7 @@ fun RecordEditorDialog(
                     label = { Text(AppText.STAT_LABEL_DATE) },
                     placeholder = { Text("yyyy-MM-dd") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                 )
                 OutlinedTextField(
                     value = timeText,
@@ -551,7 +589,7 @@ fun RecordEditorDialog(
                     label = { Text(AppText.STAT_LABEL_TIME) },
                     placeholder = { Text("HH:mm") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                 )
                 OutlinedTextField(
                     value = noteText,

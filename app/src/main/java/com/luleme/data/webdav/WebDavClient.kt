@@ -1,9 +1,11 @@
 package com.quleme.data.webdav
 
+import android.net.Uri
 import android.util.Base64
 import com.quleme.ui.text.AppText
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -84,9 +86,22 @@ class WebDavClient @Inject constructor() {
         return connection
     }
 
+    fun isValidHttpsUrl(rawUrl: String): Boolean = runCatching {
+        val parsed = URI(rawUrl.trim())
+        parsed.scheme.equals("https", ignoreCase = true) &&
+            !parsed.host.isNullOrBlank() &&
+            parsed.userInfo == null &&
+            parsed.rawQuery == null &&
+            parsed.rawFragment == null
+    }.getOrDefault(false)
+
     private fun WebDavConfig.toRemoteUrl(fileName: String?): String {
+        require(isValidHttpsUrl(url)) { "WebDAV requires a valid HTTPS URL" }
+
         val base = url.trim().trimEnd('/')
         val dir = directory.trim().trim('/').takeIf { it.isNotEmpty() }
+            ?.split('/')
+            ?.joinToString("/") { Uri.encode(it) }
         return listOfNotNull(base, dir, fileName).joinToString("/")
     }
 

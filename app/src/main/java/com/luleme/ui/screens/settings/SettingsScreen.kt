@@ -59,6 +59,7 @@ fun SettingsScreen(
     var showWebDavDialog by remember { mutableStateOf(false) }
     var showWebDavRestoreDialog by remember { mutableStateOf(false) }
     var showBirthDateDialog by remember { mutableStateOf(false) }
+    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     var webDavBusy by remember { mutableStateOf(false) }
 
     // --- 计算属性 ---
@@ -104,9 +105,7 @@ fun SettingsScreen(
             scope.launch {
                 try {
                     context.contentResolver.openInputStream(it)?.use { stream ->
-                        val json = stream.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
-                        val success = viewModel.restoreData(json)
-                        showToast(if (success) AppText.SETTINGS_RESTORE_SUCCESS else AppText.SETTINGS_RESTORE_INVALID)
+                        pendingRestoreJson = stream.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
                     }
                 } catch (e: Exception) {
                     showToast(AppText.SETTINGS_RESTORE_FAILED)
@@ -127,11 +126,41 @@ fun SettingsScreen(
         )
     }
 
+    pendingRestoreJson?.let { json ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreJson = null },
+            title = { Text(AppText.SETTINGS_LOCAL_RESTORE_TITLE) },
+            text = { Text(AppText.SETTINGS_LOCAL_RESTORE_TEXT) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingRestoreJson = null
+                        scope.launch {
+                            val success = viewModel.restoreData(json)
+                            showToast(
+                                if (success) AppText.SETTINGS_RESTORE_SUCCESS
+                                else AppText.SETTINGS_RESTORE_INVALID
+                            )
+                        }
+                    }
+                ) {
+                    Text(AppText.SETTINGS_LOCAL_RESTORE_CONFIRM)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestoreJson = null }) {
+                    Text(AppText.CANCEL)
+                }
+            }
+        )
+    }
+
     if (showWebDavDialog) {
         WebDavConfigDialog(
             uiState = uiState,
             isBusy = webDavBusy,
             onDismiss = { if (!webDavBusy) showWebDavDialog = false },
+            isWebDavUrlValid = viewModel::isWebDavUrlValid,
             onSave = { url, user, pwd, dir ->
                 scope.launch {
                     webDavBusy = true
@@ -407,6 +436,7 @@ private fun ClearDataDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 private fun WebDavConfigDialog(
     uiState: SettingsUiState,
     isBusy: Boolean,
+    isWebDavUrlValid: (String) -> Boolean,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String) -> Unit
 ) {
@@ -415,6 +445,7 @@ private fun WebDavConfigDialog(
     var username by remember { mutableStateOf(uiState.webDavUsername) }
     var password by remember { mutableStateOf("") }
     var directory by remember { mutableStateOf(uiState.webDavDirectory) }
+    val validUrl = isWebDavUrlValid(url)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -427,6 +458,12 @@ private fun WebDavConfigDialog(
                     label = { Text(AppText.SETTINGS_WEBDAV_SERVER_URL) },
                     placeholder = { Text("https://example.com/dav") },
                     singleLine = true,
+                    isError = url.isNotBlank() && !validUrl,
+                    supportingText = {
+                        if (url.isNotBlank() && !validUrl) {
+                            Text(AppText.SETTINGS_WEBDAV_HTTPS_ONLY)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -463,7 +500,7 @@ private fun WebDavConfigDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(url, username, password, directory) },
-                enabled = !isBusy
+                enabled = !isBusy && validUrl
             ) {
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary)
